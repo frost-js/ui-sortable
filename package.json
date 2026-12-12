@@ -1,6 +1,6 @@
 {
     "name": "@fr0st/ui-sortable",
-    "version": "3.0.3",
+    "version": "3.0.4",
     "private": false,
     "description": "Drag-and-drop sortable lists for Frost UI with handles, connected containers, axis control, and automatic scrolling.",
     "keywords": [
@@ -55,9 +55,9 @@
         "baseline newly available"
     ],
     "devDependencies": {
-        "@fr0st/eslint-config": "^6.0.1",
-        "@fr0st/query": "^5.0.2",
-        "@fr0st/ui": "^4.0.3",
+        "@fr0st/eslint-config": "^6.0.2",
+        "@fr0st/query": "^5.0.3",
+        "@fr0st/ui": "^4.0.4",
         "@playwright/test": "^1.65.2",
         "eslint": "^10.16.0",
         "monocart-reporter": "2.14.1",
