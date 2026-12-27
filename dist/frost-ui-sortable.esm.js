@@ -5,6 +5,44 @@ import $ from "@fr0st/query";
 /** @import { SortableEventData } from './sortable.js'; */
 var cursorLocks = /* @__PURE__ */ new WeakMap();
 /**
+* Finds the nearest candidate and keeps its measured bounds for the swap decision.
+* @param {HTMLElement[]} items The sortable items.
+* @param {HTMLElement} target The dragged item to skip.
+* @param {{x: number, y: number}} position The pointer in page coordinates.
+* @returns {{item: HTMLElement, rect: DOMRect}|undefined} The closest item and its bounds.
+*/
+function getNearestItem(items, target, position) {
+	let nearest;
+	let distance = 1e400;
+	for (const item of items) {
+		if (item === target) continue;
+		const rect = $.rect(item, { offset: true });
+		const dx = rect.left + rect.width / 2 - position.x;
+		const dy = rect.top + rect.height / 2 - position.y;
+		const squared = dx * dx + dy * dy;
+		if (squared < distance) {
+			distance = squared;
+			nearest = {
+				item,
+				rect
+			};
+		}
+	}
+	return nearest;
+}
+/**
+* Moves an item only when the requested position changes.
+* @param {HTMLElement} parent The receiving list.
+* @param {HTMLElement} item The dragged item.
+* @param {Node|null} reference The following sibling, or null to append.
+*/
+function moveItem(parent, item, reference) {
+	if (reference === item || item.parentNode === parent && item.nextSibling === reference) return;
+	if (typeof parent.moveBefore === "function" && $.isConnected(item) && $.isConnected(parent)) parent.moveBefore(item, reference);
+	else if (reference) $.before(reference, item);
+	else $.append(parent, item);
+}
+/**
 * Resets the cursor style for a collection of elements.
 * @param {Iterable<HTMLElement>} nodes The elements to restore.
 */
@@ -292,10 +330,9 @@ var Sortable = class extends BaseComponent {
 			if (connected.length) nearestSortable = $.nearestTo([this.node, ...connected], this.#pos.x, this.#pos.y, { offset: true });
 		}
 		const nearestInstance = this.constructor.init(nearestSortable);
-		const nearestItems = nearestInstance.items().filter((node) => node !== this.#target);
-		const nearestItem = $.nearestTo(nearestItems, this.#pos.x, this.#pos.y, { offset: true });
-		if (nearestItem) this.#updateTarget(nearestItem, this.#pos.x, this.#pos.y, deltaX, deltaY);
-		else if (nearestSortable !== this.#currentSortable) $.append(nearestSortable, this.#target);
+		const nearest = getNearestItem(nearestInstance.items(), this.#target, this.#pos);
+		if (nearest) this.#updateTarget(nearest.item, nearest.rect, deltaX, deltaY);
+		else if (nearestSortable !== this.#currentSortable) moveItem(nearestSortable, this.#target, null);
 		else return;
 		const newIndex = nearestInstance.items().indexOf(this.#target);
 		if (nearestSortable !== this.#currentSortable) {
@@ -331,29 +368,28 @@ var Sortable = class extends BaseComponent {
 	/**
 	* Moves the target relative to the nearest item.
 	* @param {HTMLElement} nearestItem The nearest item.
-	* @param {number} x The mouse X position.
-	* @param {number} y The mouse Y position.
+	* @param {DOMRect} nearestRect The bounds measured during the nearest-item search.
 	* @param {number} deltaX The horizontal pointer movement.
 	* @param {number} deltaY The vertical pointer movement.
 	*/
-	#updateTarget(nearestItem, x, y, deltaX, deltaY) {
-		const nearestCenter = $.center(nearestItem, { offset: true });
-		const nearestRect = $.rect(nearestItem, { offset: true });
-		const targetCenter = $.center(this.#target, { offset: true });
+	#updateTarget(nearestItem, nearestRect, deltaX, deltaY) {
+		const { x, y } = this.#pos;
+		const targetCenter = this.options.axis ? null : $.center(this.#target, { offset: true });
 		const threshold = Math.min(1, Math.max(0, this.options.swapThreshold));
 		let thresholdX = .5;
 		let thresholdY = .5;
 		if (deltaX) thresholdX = deltaX > 0 ? threshold : 1 - threshold;
 		if (deltaY) thresholdY = deltaY > 0 ? threshold : 1 - threshold;
 		let method;
-		if (this.options.axis === "y" || nearestCenter.x === targetCenter.x) method = y < nearestRect.top + nearestRect.height * thresholdY ? "before" : "after";
-		else if (this.options.axis === "x" || nearestCenter.y === targetCenter.y) method = x < nearestRect.left + nearestRect.width * thresholdX ? "before" : "after";
+		if (this.options.axis === "y" || targetCenter && nearestRect.left + nearestRect.width / 2 === targetCenter.x) method = y < nearestRect.top + nearestRect.height * thresholdY ? "before" : "after";
+		else if (this.options.axis === "x" || targetCenter && nearestRect.top + nearestRect.height / 2 === targetCenter.y) method = x < nearestRect.left + nearestRect.width * thresholdX ? "before" : "after";
 		else {
 			const swapX = nearestRect.left + nearestRect.width * thresholdX;
 			const swapY = nearestRect.top + nearestRect.height * thresholdY;
 			method = x < swapX && y < swapY ? "before" : "after";
 		}
-		$[method](nearestItem, this.#target);
+		const reference = method === "before" ? nearestItem : nearestItem.nextSibling;
+		moveItem(nearestItem.parentNode, this.#target, reference);
 	}
 };
 

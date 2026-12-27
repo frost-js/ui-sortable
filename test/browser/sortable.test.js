@@ -382,6 +382,36 @@ test.describe('Sortable', () => {
             await expect(page.locator('#one')).not.toHaveClass(/bg-body-tertiary/);
         });
 
+        test('measures each candidate once and keeps focus during a vertical swap', async ({ page }) => {
+            const source = await page.locator('#one').boundingBox();
+            const destination = await page.locator('#three').boundingBox();
+            await page.evaluate(() => {
+                UI.Sortable.init($.findOne('#list'), { axis: 'y', scroll: false });
+                const item = $.findOne('#one');
+                item.tabIndex = 0;
+                item.focus();
+                const measure = Element.prototype.getBoundingClientRect;
+                window.reads = { one: 0, two: 0, three: 0 };
+                Element.prototype.getBoundingClientRect = function() {
+                    if (Object.hasOwn(window.reads, this.id)) {
+                        window.reads[this.id]++;
+                    }
+                    return measure.call(this);
+                };
+            });
+
+            await page.mouse.move(source.x + 10, source.y + 10);
+            await page.mouse.down();
+            await page.mouse.move(destination.x + 10, destination.y + destination.height * 0.8);
+            await page.mouse.up();
+
+            await expect(page.locator('#list > li')).toHaveText(['Two', 'Three', 'One']);
+            expect(await page.evaluate(() => window.reads)).toEqual({ one: 0, two: 1, three: 1 });
+            if (await page.evaluate(() => typeof Element.prototype.moveBefore === 'function')) {
+                await expect(page.locator('#one')).toBeFocused();
+            }
+        });
+
         test('does not start a sort for a click', async ({ page }) => {
             await page.evaluate(() => {
                 window.sortCount = 0;

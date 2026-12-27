@@ -1,6 +1,6 @@
 import $ from '@fr0st/query';
 import { BaseComponent, getPosition } from '@fr0st/ui';
-import { resetCursor, setCursor, triggerSortableEvent } from './helpers.js';
+import { getNearestItem, moveItem, resetCursor, setCursor, triggerSortableEvent } from './helpers.js';
 
 const document = $.getContext();
 const window = $.getWindow();
@@ -395,25 +395,12 @@ export default class Sortable extends BaseComponent {
         }
 
         const nearestInstance = this.constructor.init(nearestSortable);
-        const nearestItems = nearestInstance.items()
-            .filter((node) => node !== this.#target);
-        const nearestItem = $.nearestTo(
-            nearestItems,
-            this.#pos.x,
-            this.#pos.y,
-            { offset: true },
-        );
+        const nearest = getNearestItem(nearestInstance.items(), this.#target, this.#pos);
 
-        if (nearestItem) {
-            this.#updateTarget(
-                nearestItem,
-                this.#pos.x,
-                this.#pos.y,
-                deltaX,
-                deltaY,
-            );
+        if (nearest) {
+            this.#updateTarget(nearest.item, nearest.rect, deltaX, deltaY);
         } else if (nearestSortable !== this.#currentSortable) {
-            $.append(nearestSortable, this.#target);
+            moveItem(nearestSortable, this.#target, null);
         } else {
             return;
         }
@@ -469,15 +456,13 @@ export default class Sortable extends BaseComponent {
     /**
      * Moves the target relative to the nearest item.
      * @param {HTMLElement} nearestItem The nearest item.
-     * @param {number} x The mouse X position.
-     * @param {number} y The mouse Y position.
+     * @param {DOMRect} nearestRect The bounds measured during the nearest-item search.
      * @param {number} deltaX The horizontal pointer movement.
      * @param {number} deltaY The vertical pointer movement.
      */
-    #updateTarget(nearestItem, x, y, deltaX, deltaY) {
-        const nearestCenter = $.center(nearestItem, { offset: true });
-        const nearestRect = $.rect(nearestItem, { offset: true });
-        const targetCenter = $.center(this.#target, { offset: true });
+    #updateTarget(nearestItem, nearestRect, deltaX, deltaY) {
+        const { x, y } = this.#pos;
+        const targetCenter = this.options.axis ? null : $.center(this.#target, { offset: true });
         const threshold = Math.min(1, Math.max(0, this.options.swapThreshold));
         let thresholdX = 0.5;
         let thresholdY = 0.5;
@@ -495,12 +480,12 @@ export default class Sortable extends BaseComponent {
         }
 
         let method;
-        if (this.options.axis === 'y' || nearestCenter.x === targetCenter.x) {
+        if (this.options.axis === 'y' || (targetCenter && nearestRect.left + nearestRect.width / 2 === targetCenter.x)) {
             const swapY = nearestRect.top + nearestRect.height * thresholdY;
             method = y < swapY ?
                 'before' :
                 'after';
-        } else if (this.options.axis === 'x' || nearestCenter.y === targetCenter.y) {
+        } else if (this.options.axis === 'x' || (targetCenter && nearestRect.top + nearestRect.height / 2 === targetCenter.y)) {
             const swapX = nearestRect.left + nearestRect.width * thresholdX;
             method = x < swapX ?
                 'before' :
@@ -513,6 +498,7 @@ export default class Sortable extends BaseComponent {
                 'after';
         }
 
-        $[method](nearestItem, this.#target);
+        const reference = method === 'before' ? nearestItem : nearestItem.nextSibling;
+        moveItem(nearestItem.parentNode, this.#target, reference);
     }
 }
