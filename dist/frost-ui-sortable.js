@@ -36,44 +36,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 /** @import { SortableEventData } from './sortable.js'; */
 	var cursorLocks = /* @__PURE__ */ new WeakMap();
 	/**
-	* Finds the nearest candidate and keeps its measured bounds for the swap decision.
-	* @param {HTMLElement[]} items The sortable items.
-	* @param {HTMLElement} target The dragged item to skip.
-	* @param {{x: number, y: number}} position The pointer in page coordinates.
-	* @returns {{item: HTMLElement, rect: DOMRect}|undefined} The closest item and its bounds.
-	*/
-	function getNearestItem(items, target, position) {
-		let nearest;
-		let distance = 1e400;
-		for (const item of items) {
-			if (item === target) continue;
-			const rect = _fr0st_query.default.rect(item, { offset: true });
-			const dx = rect.left + rect.width / 2 - position.x;
-			const dy = rect.top + rect.height / 2 - position.y;
-			const squared = dx * dx + dy * dy;
-			if (squared < distance) {
-				distance = squared;
-				nearest = {
-					item,
-					rect
-				};
-			}
-		}
-		return nearest;
-	}
-	/**
-	* Moves an item only when the requested position changes.
-	* @param {HTMLElement} parent The receiving list.
-	* @param {HTMLElement} item The dragged item.
-	* @param {Node|null} reference The following sibling, or null to append.
-	*/
-	function moveItem(parent, item, reference) {
-		if (reference === item || item.parentNode === parent && item.nextSibling === reference) return;
-		if (typeof parent.moveBefore === "function" && _fr0st_query.default.isConnected(item) && _fr0st_query.default.isConnected(parent)) parent.moveBefore(item, reference);
-		else if (reference) _fr0st_query.default.before(reference, item);
-		else _fr0st_query.default.append(parent, item);
-	}
-	/**
 	* Resets the cursor style for a collection of elements.
 	* @param {Iterable<HTMLElement>} nodes The elements to restore.
 	*/
@@ -361,9 +323,12 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				if (connected.length) nearestSortable = _fr0st_query.default.nearestTo([this.node, ...connected], this.#pos.x, this.#pos.y, { offset: true });
 			}
 			const nearestInstance = this.constructor.init(nearestSortable);
-			const nearest = getNearestItem(nearestInstance.items(), this.#target, this.#pos);
-			if (nearest) this.#updateTarget(nearest.item, nearest.rect, deltaX, deltaY);
-			else if (nearestSortable !== this.#currentSortable) moveItem(nearestSortable, this.#target, null);
+			const nearest = _fr0st_query.default.nearestTo(nearestInstance.items().filter((node) => node !== this.#target), this.#pos.x, this.#pos.y, {
+				offset: true,
+				withRect: true
+			});
+			if (nearest) this.#updateTarget(nearest.node, nearest.rect, deltaX, deltaY);
+			else if (nearestSortable !== this.#currentSortable) _fr0st_query.default.append(nearestSortable, this.#target);
 			else return;
 			const newIndex = nearestInstance.items().indexOf(this.#target);
 			if (nearestSortable !== this.#currentSortable) {
@@ -419,8 +384,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				const swapY = nearestRect.top + nearestRect.height * thresholdY;
 				method = x < swapX && y < swapY ? "before" : "after";
 			}
-			const reference = method === "before" ? nearestItem : nearestItem.nextSibling;
-			moveItem(nearestItem.parentNode, this.#target, reference);
+			_fr0st_query.default[method](nearestItem, this.#target);
 		}
 	};
 

@@ -1,6 +1,6 @@
 import $ from '@fr0st/query';
 import { BaseComponent, getPosition } from '@fr0st/ui';
-import { getNearestItem, moveItem, resetCursor, setCursor, triggerSortableEvent } from './helpers.js';
+import { resetCursor, setCursor, triggerSortableEvent } from './helpers.js';
 
 const document = $.getContext();
 const window = $.getWindow();
@@ -395,12 +395,17 @@ export default class Sortable extends BaseComponent {
         }
 
         const nearestInstance = this.constructor.init(nearestSortable);
-        const nearest = getNearestItem(nearestInstance.items(), this.#target, this.#pos);
+        const nearest = $.nearestTo(
+            nearestInstance.items().filter((node) => node !== this.#target),
+            this.#pos.x,
+            this.#pos.y,
+            { offset: true, withRect: true },
+        );
 
         if (nearest) {
-            this.#updateTarget(nearest.item, nearest.rect, deltaX, deltaY);
+            this.#updateTarget(nearest.node, nearest.rect, deltaX, deltaY);
         } else if (nearestSortable !== this.#currentSortable) {
-            moveItem(nearestSortable, this.#target, null);
+            $.append(nearestSortable, this.#target);
         } else {
             return;
         }
@@ -498,7 +503,6 @@ export default class Sortable extends BaseComponent {
                 'after';
         }
 
-        const reference = method === 'before' ? nearestItem : nearestItem.nextSibling;
-        moveItem(nearestItem.parentNode, this.#target, reference);
+        $[method](nearestItem, this.#target);
     }
 }
