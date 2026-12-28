@@ -323,10 +323,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 				if (connected.length) nearestSortable = _fr0st_query.default.nearestTo([this.node, ...connected], this.#pos.x, this.#pos.y, { offset: true });
 			}
 			const nearestInstance = this.constructor.init(nearestSortable);
-			const nearest = _fr0st_query.default.nearestTo(nearestInstance.items().filter((node) => node !== this.#target), this.#pos.x, this.#pos.y, {
-				offset: true,
-				withRect: true
-			});
+			const nearest = _fr0st_query.default.nearestToWithRect(nearestInstance.items().filter((node) => node !== this.#target), this.#pos.x, this.#pos.y, { offset: true });
 			if (nearest) this.#updateTarget(nearest.node, nearest.rect, deltaX, deltaY);
 			else if (nearestSortable !== this.#currentSortable) _fr0st_query.default.append(nearestSortable, this.#target);
 			else return;

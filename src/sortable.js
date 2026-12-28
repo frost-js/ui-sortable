@@ -395,11 +395,11 @@ export default class Sortable extends BaseComponent {
         }
 
         const nearestInstance = this.constructor.init(nearestSortable);
-        const nearest = $.nearestTo(
+        const nearest = $.nearestToWithRect(
             nearestInstance.items().filter((node) => node !== this.#target),
             this.#pos.x,
             this.#pos.y,
-            { offset: true, withRect: true },
+            { offset: true },
         );
 
         if (nearest) {

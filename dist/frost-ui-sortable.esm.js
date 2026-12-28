@@ -292,10 +292,7 @@ var Sortable = class extends BaseComponent {
 			if (connected.length) nearestSortable = $.nearestTo([this.node, ...connected], this.#pos.x, this.#pos.y, { offset: true });
 		}
 		const nearestInstance = this.constructor.init(nearestSortable);
-		const nearest = $.nearestTo(nearestInstance.items().filter((node) => node !== this.#target), this.#pos.x, this.#pos.y, {
-			offset: true,
-			withRect: true
-		});
+		const nearest = $.nearestToWithRect(nearestInstance.items().filter((node) => node !== this.#target), this.#pos.x, this.#pos.y, { offset: true });
 		if (nearest) this.#updateTarget(nearest.node, nearest.rect, deltaX, deltaY);
 		else if (nearestSortable !== this.#currentSortable) $.append(nearestSortable, this.#target);
 		else return;
