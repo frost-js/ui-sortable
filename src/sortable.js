@@ -209,7 +209,7 @@ export default class Sortable extends BaseComponent {
             }
 
             this.#target = this.options.handle ?
-                this.items().find((node) => $.hasDescendent(node, event.currentTarget)) :
+                this.items().find((node) => $.hasDescendant(node, event.currentTarget)) :
                 event.currentTarget;
 
             if (!this.#target) {

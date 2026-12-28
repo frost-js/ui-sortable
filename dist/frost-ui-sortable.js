@@ -223,7 +223,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			const downHandler = (event) => {
 				const cancelled = this.options.cancel && (_fr0st_query.default.is(event.target, this.options.cancel) || _fr0st_query.default.is(event.currentTarget, this.options.cancel) || _fr0st_query.default.closest(event.target, this.options.cancel, this.node).length);
 				if (event.button || !this.#enabled || cancelled || _fr0st_query.default.getDataset(this.node, "uiDragging")) return false;
-				this.#target = this.options.handle ? this.items().find((node) => _fr0st_query.default.hasDescendent(node, event.currentTarget)) : event.currentTarget;
+				this.#target = this.options.handle ? this.items().find((node) => _fr0st_query.default.hasDescendant(node, event.currentTarget)) : event.currentTarget;
 				if (!this.#target) return false;
 			};
 			const moveHandler = (event) => {

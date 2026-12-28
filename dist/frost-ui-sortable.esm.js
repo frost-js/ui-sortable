@@ -192,7 +192,7 @@ var Sortable = class extends BaseComponent {
 		const downHandler = (event) => {
 			const cancelled = this.options.cancel && ($.is(event.target, this.options.cancel) || $.is(event.currentTarget, this.options.cancel) || $.closest(event.target, this.options.cancel, this.node).length);
 			if (event.button || !this.#enabled || cancelled || $.getDataset(this.node, "uiDragging")) return false;
-			this.#target = this.options.handle ? this.items().find((node) => $.hasDescendent(node, event.currentTarget)) : event.currentTarget;
+			this.#target = this.options.handle ? this.items().find((node) => $.hasDescendant(node, event.currentTarget)) : event.currentTarget;
 			if (!this.#target) return false;
 		};
 		const moveHandler = (event) => {
